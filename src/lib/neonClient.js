@@ -1,10 +1,11 @@
-import { createInternalNeonAuth } from '@neondatabase/auth';
+import { createAuthClient, createInternalNeonAuth } from '@neondatabase/auth';
 import { SupabaseAuthAdapter } from '@neondatabase/auth/vanilla';
 const authUrl = import.meta.env.VITE_NEON_AUTH_URL;
 const apiUrl = import.meta.env.VITE_QYNEXA_API_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8787' : '');
 if (!authUrl) throw new Error('VITE_NEON_AUTH_URL is not configured.');
 export const neonAuth = createInternalNeonAuth(authUrl, { adapter: SupabaseAuthAdapter() });
 export const auth = neonAuth.adapter;
+export const recoveryAuth = createAuthClient(authUrl);
 export const getAccessToken = () => neonAuth.getJWTToken();
 async function request(path, { method = 'GET', body, headers = {} } = {}) {
   if (!apiUrl) throw new Error('VITE_QYNEXA_API_URL is not configured.');

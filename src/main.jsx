@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Network, Server, Cloud, ShieldCheck, Laptop, Headset, Code2, Settings, Menu, X, Mail, Phone, MapPin, CheckCircle2, Building2, Cpu, Workflow, LogIn, LogOut, RefreshCw, Search } from 'lucide-react';
-import crm from './lib/neonClient.js';
+import crm, { recoveryAuth } from './lib/neonClient.js';
 import './styles.css';
 import qynexaLogo from './assets/qynexa-logo.png';
 import photoDataCenter from './assets/data-center.webp';
@@ -62,6 +62,8 @@ function AdminPortal() {
   const [password,setPassword]=React.useState('');
   const [loading,setLoading]=React.useState(true);
   const [busy,setBusy]=React.useState(false);
+  const [resetBusy,setResetBusy]=React.useState(false);
+  const [resetStatus,setResetStatus]=React.useState('');
   const [error,setError]=React.useState('');
   const [isAdmin,setIsAdmin]=React.useState(false);
   const [enquiries,setEnquiries]=React.useState([]);
@@ -124,6 +126,18 @@ function AdminPortal() {
     const {data,error:loginError}=await crm.auth.signInWithPassword({email:email.trim(),password});
     if(loginError){setError(loginError.message);setBusy(false);return;}
     await verifyAndLoad(data.session);setPassword('');setBusy(false);
+  }
+
+  async function sendPasswordReset(){
+    const target=email.trim();
+    if(!target){setError('Enter your administrator email address first.');return;}
+    setResetBusy(true);setError('');setResetStatus('');
+    try{
+      const {error:resetError}=await recoveryAuth.requestPasswordReset({email:target,redirectTo:window.location.origin+'/admin/reset-password'});
+      if(resetError)setError(resetError.message||'Could not request a password reset.');
+      else setResetStatus('If this email is registered, a password reset link has been sent.');
+    }catch(resetError){setError(resetError.message||'Could not request a password reset.');}
+    finally{setResetBusy(false);}
   }
   async function signOut(){await crm.auth.signOut();setSession(null);setIsAdmin(false);setEnquiries([]);}
   async function addManualEnquiry(e){
@@ -302,7 +316,7 @@ function AdminPortal() {
 
   const visible=enquiries.filter(item=>(filter==='all'||(item.status||'new')===filter)&&[item.name,item.company,item.email,item.phone,item.service,item.message].some(v=>(v||'').toLowerCase().includes(search.toLowerCase())));
   if(loading)return <section className="section"><div className="container admin-shell"><p>Checking administrator session…</p></div></section>;
-  if(!session||!isAdmin)return <section className="section admin-section"><div className="container admin-shell admin-login"><span className="eyebrow">Qynexa Technologies</span><h1>Administrator login</h1><p>Sign in with your authorised administrator account to manage customer enquiries.</p><form className="contact-form" onSubmit={signIn}><label>Email address<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="btn" disabled={busy||!crm} type="submit"><LogIn size={17}/>{busy?'Signing in…':'Sign in'}</button>{error&&<div className="form-status" role="alert">{error}</div>}</form><small className="privacy-note">Access is restricted to accounts registered in the administrator allowlist.</small></div></section>;
+  if(!session||!isAdmin)return <section className="section admin-section"><div className="container admin-shell admin-login"><span className="eyebrow">Qynexa Technologies</span><h1>Administrator login</h1><p>Sign in with your authorised administrator account to manage customer enquiries.</p><form className="contact-form" onSubmit={signIn}><label>Email address<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="btn" disabled={busy||!crm} type="submit"><LogIn size={17}/>{busy?'Signing in…':'Sign in'}</button><button className="btn btn-outline" disabled={busy||resetBusy} type="button" onClick={sendPasswordReset}>{resetBusy?'Sending reset link...':'Forgot password?'}</button>{resetStatus&&<div className="form-status" role="status">{resetStatus}</div>}{error&&<div className="form-status" role="alert">{error}</div>}</form><small className="privacy-note">Access is restricted to accounts registered in the administrator allowlist.</small></div></section>;
   return <section className="section admin-section"><div className="container admin-shell"><div className="admin-heading"><div><span className="eyebrow">Qynexa Technologies</span><h1>Enquiry dashboard</h1><p>Signed in as {session.user.email}</p></div><button className="btn btn-outline" onClick={signOut}><LogOut size={16}/> Sign out</button></div>{(error||notice)&&<div className="form-status" role={error?"alert":"status"}>{error||notice}</div>}<div className="admin-toolbar"><div className="admin-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search enquiries…"/></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="quoted">Quoted</option><option value="closed">Closed</option></select><button className="btn btn-outline" onClick={refresh}><RefreshCw size={16}/> Refresh</button><button className="btn" type="button" onClick={()=>setManualEntryOpen(v=>!v)}>{manualEntryOpen?"Cancel":"+ Add customer / manual enquiry"}</button></div>{manualEntryOpen&&<form className="contact-form manual-entry-form" onSubmit={addManualEnquiry}><h3>Add customer / manual enquiry</h3><p>Enter the customer's details to create a new record in the enquiry dashboard.</p><div className="form-grid"><label>Customer name *<input required value={manualEntry.name} onChange={e=>setManualEntry(old=>({...old,name:e.target.value}))} placeholder="Full name"/></label><label>Company name<input value={manualEntry.company} onChange={e=>setManualEntry(old=>({...old,company:e.target.value}))} placeholder="Company / organisation"/></label><label>Email address<input type="email" value={manualEntry.email} onChange={e=>setManualEntry(old=>({...old,email:e.target.value}))} placeholder="Email address"/></label><label>Phone number<input value={manualEntry.phone} onChange={e=>setManualEntry(old=>({...old,phone:e.target.value}))} placeholder="Phone / WhatsApp number"/></label><label className="full-field">Service required<input value={manualEntry.service} onChange={e=>setManualEntry(old=>({...old,service:e.target.value}))} placeholder="IT support, Microsoft 365, hardware, etc."/></label><label className="full-field">Requirement / enquiry notes<textarea rows="3" value={manualEntry.message} onChange={e=>setManualEntry(old=>({...old,message:e.target.value}))} placeholder="Add the customer's requirement or discussion notes"/></label></div><small className="privacy-note">Customer name and at least one contact method (email or phone) are required. The record will be marked as New and tagged as Manual.</small><button className="btn" type="submit" disabled={manualEntryBusy}>{manualEntryBusy?"Saving…":"Save customer / enquiry"}</button></form>}{error&&<div className="form-status" role="alert">{error}</div>}{notice&&<p className="admin-notice">{notice}</p>}<div className="admin-summary"><strong>{enquiries.length}</strong><span>Total enquiries</span><strong>{enquiries.filter(x=>(x.status||'new')==='new').length}</strong><span>New enquiries</span></div>{selectedEnquiry? <div className="customer-workspace">
     <div className="workspace-top"><button className="btn btn-outline" onClick={()=>setSelectedEnquiryId(null)}>← Back to enquiries</button><div><span className="eyebrow">Customer workspace</span><h2>{selectedEnquiry.name}</h2><p>{selectedEnquiry.company||'Individual customer'} · {selectedEnquiry.email||'No email provided'} {selectedEnquiry.phone?'· '+selectedEnquiry.phone:''}</p></div><span className="workspace-status">{selectedEnquiry.status||'new'}</span></div>
     <div className="workspace-card"><div className="workspace-section-title"><div><span className="eyebrow">Customer record</span><h3>Customer details</h3></div><button type="button" className="btn btn-outline" onClick={()=>customerEditOpen?setCustomerEditOpen(false):startCustomerEdit(selectedEnquiry)}>{customerEditOpen?'Cancel':'Edit customer details'}</button></div>{customerEditOpen&&<form className="contact-form" onSubmit={saveCustomerEdit}><div className="form-grid"><label>Customer name *<input required value={customerEdit.name} onChange={e=>setCustomerEdit(old=>({...old,name:e.target.value}))}/></label><label>Company name<input value={customerEdit.company} onChange={e=>setCustomerEdit(old=>({...old,company:e.target.value}))}/></label><label>Email address (optional)<input type="email" value={customerEdit.email} onChange={e=>setCustomerEdit(old=>({...old,email:e.target.value}))} placeholder="Optional"/></label><label>Phone number<input value={customerEdit.phone} onChange={e=>setCustomerEdit(old=>({...old,phone:e.target.value}))} placeholder="Phone / WhatsApp"/></label><label className="full-field">Service required<input value={customerEdit.service} onChange={e=>setCustomerEdit(old=>({...old,service:e.target.value}))}/></label><label className="full-field">Requirement / enquiry notes<textarea rows="3" value={customerEdit.message} onChange={e=>setCustomerEdit(old=>({...old,message:e.target.value}))}/></label></div><small className="privacy-note">Email is optional. Please provide at least one contact method: phone number or email address.</small><button className="btn" type="submit" disabled={customerEditBusy}>{customerEditBusy?'Saving…':'Save customer details'}</button></form>}</div>
@@ -336,7 +350,30 @@ function AdminPortal() {
   </div> : visible.length===0?<div className="admin-empty">No enquiries match your search.</div>:<div className="admin-table-wrap"><table className="admin-table admin-list-table"><thead><tr><th>Customer</th><th>Requirement</th><th>Received</th><th>Status</th><th>Quotation</th><th>Action</th></tr></thead><tbody>{visible.map(item=><tr key={item.id}><td><strong>{item.name}</strong><small>{item.company||'—'}</small><a href={'mailto:'+item.email}>{item.email}</a>{item.phone&&<small>{item.phone}</small>}</td><td>{item.service||'Not specified'}</td><td>{item.created_at?new Date(item.created_at).toLocaleString():'—'}</td><td><span className="workspace-status">{item.status||'new'}</span></td><td>{item.quote_number||'Not created'}<small>{item.quote_amount!=null?'₹'+Number(item.quote_amount).toLocaleString('en-IN'):'—'}</small></td><td><button className="btn admin-open-btn" onClick={()=>setSelectedEnquiryId(item.id)}>Open customer →</button></td></tr>)}</tbody></table></div>}</div></section>;
 }
 
+
+function PasswordReset(){
+  const token=new URLSearchParams(window.location.search).get('token');
+  const invalid=Boolean(new URLSearchParams(window.location.search).get('error'))||!token;
+  const [password,setPassword]=React.useState('');
+  const [confirm,setConfirm]=React.useState('');
+  const [busy,setBusy]=React.useState(false);
+  const [error,setError]=React.useState('');
+  const [status,setStatus]=React.useState('');
+  async function submit(e){
+    e.preventDefault();setError('');setStatus('');
+    if(password!==confirm){setError('The passwords do not match.');return;}
+    setBusy(true);
+    try{
+      const {error:resetError}=await recoveryAuth.resetPassword({newPassword:password,token});
+      if(resetError)setError(resetError.message||'This reset link is invalid or expired.');
+      else{setStatus('Your password has been set. Return to the administrator login and sign in with it.');setPassword('');setConfirm('');}
+    }catch(resetError){setError(resetError.message||'This reset link is invalid or expired.');}
+    finally{setBusy(false);}
+  }
+  return <section className="section admin-section"><div className="container admin-shell admin-login"><span className="eyebrow">Qynexa Technologies</span><h1>Set a new password</h1>{invalid?<div className="form-status" role="alert">This password reset link is invalid or expired. Return to the administrator login and request another link.</div>:<form className="contact-form" onSubmit={submit}><p>Choose a new password for your administrator account.</p><label>New password<input type="password" autoComplete="new-password" minLength={8} maxLength={128} required value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} maxLength={128} required value={confirm} onChange={e=>setConfirm(e.target.value)}/></label><button className="btn" type="submit" disabled={busy}>{busy?'Saving...':'Set password'}</button>{error&&<div className="form-status" role="alert">{error}</div>}{status&&<div className="form-status" role="status">{status}</div>}</form>}<Link className="text-link" to="/admin">Return to administrator login</Link></div></section>;
+}
+
 function NotFound(){return <PageIntro eyebrow="Page not found" title="We couldn't find that page." desc="Please use the navigation to continue exploring Qynexa Technologies."/>}
-function App(){return <BrowserRouter basename={import.meta.env.BASE_URL}><Header/><main><Routes><Route path="/" element={<Home/>}/><Route path="/about" element={<About/>}/><Route path="/services" element={<Services/>}/><Route path="/partners" element={<Partners/>}/><Route path="/contact" element={<Contact/>}/><Route path="/admin" element={<AdminPortal/>}/><Route path="*" element={<NotFound/>}/></Routes></main><Footer/><a className="whatsapp-float" href={waLink} target="_blank" rel="noreferrer" aria-label="Chat with Qynexa on WhatsApp"><Headset size={23}/></a></BrowserRouter>}
+function App(){return <BrowserRouter basename={import.meta.env.BASE_URL}><Header/><main><Routes><Route path="/" element={<Home/>}/><Route path="/about" element={<About/>}/><Route path="/services" element={<Services/>}/><Route path="/partners" element={<Partners/>}/><Route path="/contact" element={<Contact/>}/><Route path="/admin/reset-password" element={<PasswordReset/>}/><Route path="/admin" element={<AdminPortal/>}/><Route path="*" element={<NotFound/>}/></Routes></main><Footer/><a className="whatsapp-float" href={waLink} target="_blank" rel="noreferrer" aria-label="Chat with Qynexa on WhatsApp"><Headset size={23}/></a></BrowserRouter>}
 
 createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);
