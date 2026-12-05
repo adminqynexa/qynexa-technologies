@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Network, Server, Cloud, ShieldCheck, Laptop, Headset, Code2, Settings, Menu, X, Mail, Phone, MapPin, CheckCircle2, Building2, Cpu, Workflow, LogIn, LogOut, RefreshCw, Search } from 'lucide-react';
-import { createClient } from '@supabase/supabase-js';
+import crm from './lib/neonClient.js';
 import './styles.css';
 import qynexaLogo from './assets/qynexa-logo.png';
 import photoDataCenter from './assets/data-center.webp';
@@ -14,9 +14,6 @@ import photoSupport from './assets/workstation-support.webp';
 
 const servicePhotos = [photoDataCenter, photoSupport, photoTeam, photoNetwork, photoSoftware, photoDataCenter, photoSoftware, photoSecurity];
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 const phone = '917907533840';
 const waLink = `https://wa.me/${phone}?text=${encodeURIComponent('Hello Qynexa Technologies, I would like to enquire about your IT services.')}`;
 
@@ -56,7 +53,7 @@ function Partners() { const brands=[
   ['Cisco','cisco','Networking'],['Fortinet','fortinet','Network security'],['TP-Link','tplink','Networking'],['Ubiquiti','ubiquiti','Wireless & networking'],['D-Link','dlink','Networking'],['Netgear','netgear','Networking'],['MikroTik','mikrotik','Routing & wireless'],['Logitech','logitech','Peripherals & collaboration'],
   ['Samsung','samsung','Displays & storage'],['Epson','epson','Printers & imaging'],['Canon','canon','Printers & imaging'],['Brother','brother','Printers & devices'],['Seagate','seagate','Storage'],['Western Digital','westerndigital','Storage'],['Synology','synology','NAS & backup'],['Proxmox','proxmox','Virtualization'],['VMware','vmware','Virtualization']
  ]; return <><PageIntro eyebrow="Brands & technologies we support" title={<>Support across the technology brands <em>you rely on.</em></>} desc="We provide IT support, deployment, troubleshooting and implementation assistance across a wide range of hardware, networking, security and software technologies."/><section className="section"><div className="container"><div className="partner-note"><ShieldCheck size={25}/><p>Qynexa Technologies is an authorised Microsoft Cloud Partner and reseller. For the other brands shown, we provide support, deployment, troubleshooting and implementation services; this does not imply authorised reseller or partner status with those manufacturers. All trademarks and logos belong to their respective owners.</p></div><div className="microsoft-partner-card"><div className="microsoft-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div><div><strong>Authorised Microsoft Cloud Partner & Reseller</strong><p>Ask us about Microsoft 365, cloud subscriptions, deployment and ongoing support.</p></div><Link to="/contact" className="text-link">Contact us <ArrowUpRight size={15}/></Link></div><div className="partner-grid">{brands.map(([name,slug,category])=><div className="partner-card" key={slug}><div className="partner-logo-stage"><img className="partner-logo-img" src={`https://cdn.simpleicons.org/${slug}`} alt={`${name} logo`} loading="lazy" onError={e=>{e.currentTarget.style.display='none';e.currentTarget.nextSibling.style.display='block';}}/><span className="partner-logo-fallback" style={{display:'none'}}>{name}</span></div><strong className="partner-brand-name">{name}</strong><small>{category}</small></div>)}</div><p className="muted center-text">Need help with another brand or product? <Link to="/contact" className="inline-link">Contact our team.</Link></p></div></section></> }
-function Contact() { const [form,setForm]=React.useState({name:'',company:'',email:'',phone:'',service:'',message:''}); const [status,setStatus]=React.useState(''); const update=e=>setForm({...form,[e.target.name]:e.target.value}); async function submit(e){e.preventDefault();setStatus('');if(!supabase){setStatus('The enquiry form is ready, but Supabase is not configured yet. Please use the email or WhatsApp contact options below.');return;}const {error}=await supabase.from('enquiries').insert([{...form,source:'website'}]);if(error){setStatus('We could not submit your enquiry. Please email admin@qynexa.in or contact us on WhatsApp.');}else{setStatus('Thank you. Your enquiry has been submitted successfully.');setForm({name:'',company:'',email:'',phone:'',service:'',message:''});}}
+function Contact() { const [form,setForm]=React.useState({name:'',company:'',email:'',phone:'',service:'',message:''}); const [status,setStatus]=React.useState(''); const update=e=>setForm({...form,[e.target.name]:e.target.value}); async function submit(e){e.preventDefault();setStatus('');if(!crm){setStatus('The enquiry form is ready, but Neon is not configured yet. Please use the email or WhatsApp contact options below.');return;}const {error}=await crm.from('enquiries').insert([{...form,source:'website'}]);if(error){setStatus('We could not submit your enquiry. Please email admin@qynexa.in or contact us on WhatsApp.');}else{setStatus('Thank you. Your enquiry has been submitted successfully.');setForm({name:'',company:'',email:'',phone:'',service:'',message:''});}}
 return <><PageIntro eyebrow="Contact us" title={<>Let's find the right solution <em>for your business.</em></>} desc="Tell us about your IT requirement, project or support needs. Our team will get back to you."/><section className="section"><div className="container contact-layout"><div className="contact-info"><span className="eyebrow">Get in touch</span><h2>Start a conversation.</h2><p>Reach out for service enquiries, IT procurement, project discussions or a quotation.</p><a className="contact-item" href="mailto:admin@qynexa.in"><span><Mail/></span><div><small>Email</small><strong>admin@qynexa.in</strong></div></a><a className="contact-item" href="tel:+917907533840"><span><Phone/></span><div><small>Phone / WhatsApp</small><strong>+91 79075 33840</strong></div></a><a className="contact-item" href={waLink} target="_blank" rel="noreferrer"><span><Headset/></span><div><small>WhatsApp</small><strong>Chat with our team <ArrowUpRight size={14}/></strong></div></a><div className="contact-parent"><Building2 size={18}/><span>Qynexa Technologies<br/><small>IT SOLUTIONS & SERVICES</small></span></div></div><form className="contact-form" onSubmit={submit}><h3>Send an enquiry</h3><p>Fields marked * are required.</p><div className="form-grid"><label>Full name *<input required name="name" value={form.name} onChange={update} placeholder="Your name"/></label><label>Company name<input name="company" value={form.company} onChange={update} placeholder="Your organization"/></label><label>Business email *<input required type="email" name="email" value={form.email} onChange={update} placeholder="you@company.com"/></label><label>Phone number<input name="phone" value={form.phone} onChange={update} placeholder="Your contact number"/></label><label className="full-field">Service required<select name="service" value={form.service} onChange={update}><option value="">Select a service</option>{services.map(s=><option key={s.title}>{s.title}</option>)}<option>Other / Not sure</option></select></label><label className="full-field">How can we help? *<textarea required name="message" value={form.message} onChange={update} rows="5" placeholder="Describe your requirement..."/></label></div><button className="btn" type="submit">Submit enquiry <ArrowRight size={17}/></button>{status&&<div className="form-status" role="status">{status}</div>}<small className="privacy-note">Your information will be used to respond to this enquiry.</small></form></div></section></> }
 
 function AdminPortal() {
@@ -100,41 +97,41 @@ function AdminPortal() {
   const [invoiceEditDraft,setInvoiceEditDraft]=React.useState({});
   const [invoiceSaveBusy,setInvoiceSaveBusy]=React.useState(false);
   const selectedEnquiry=enquiries.find(item=>item.id===selectedEnquiryId)||null;
-  React.useEffect(()=>{if(!selectedEnquiryId||!session||!isAdmin)return;let active=true;(async()=>{const [p,s,iv]=await Promise.all([supabase.from('customer_purchase_orders').select('*').eq('enquiry_id',selectedEnquiryId).order('created_at',{ascending:false}),supabase.from('sales_orders').select('*').eq('enquiry_id',selectedEnquiryId).order('created_at',{ascending:false}),supabase.from('invoices').select('*').eq('enquiry_id',selectedEnquiryId).order('created_at',{ascending:false})]);if(!active)return;if(p.error||s.error||iv.error){setError(p.error?.message||s.error?.message||iv.error?.message);return;}setCustomerPOs(p.data||[]);setSalesOrders(s.data||[]);setInvoices(iv.data||[]);})();return()=>{active=false;};},[selectedEnquiryId,session,isAdmin]);
+  React.useEffect(()=>{if(!selectedEnquiryId||!session||!isAdmin)return;let active=true;(async()=>{const [p,s,iv]=await Promise.all([crm.from('customer_purchase_orders').select('*').eq('enquiry_id',selectedEnquiryId).order('created_at',{ascending:false}),crm.from('sales_orders').select('*').eq('enquiry_id',selectedEnquiryId).order('created_at',{ascending:false}),crm.from('invoices').select('*').eq('enquiry_id',selectedEnquiryId).order('created_at',{ascending:false})]);if(!active)return;if(p.error||s.error||iv.error){setError(p.error?.message||s.error?.message||iv.error?.message);return;}setCustomerPOs(p.data||[]);setSalesOrders(s.data||[]);setInvoices(iv.data||[]);})();return()=>{active=false;};},[selectedEnquiryId,session,isAdmin]);
 
   const verifyAndLoad=React.useCallback(async currentSession=>{
     setSession(currentSession);
     if(!currentSession){setIsAdmin(false);setEnquiries([]);setLoading(false);return;}
-    const {data:member,error:memberError}=await supabase.from('admin_users').select('user_id').eq('user_id',currentSession.user.id).maybeSingle();
+    const {data:member,error:memberError}=await crm.from('admin_users').select('user_id').eq('user_id',currentSession.user.id).maybeSingle();
     if(memberError||!member){setIsAdmin(false);setError('This account is not authorised to access the administrator portal.');setLoading(false);return;}
     setIsAdmin(true);
-    const {data,error:loadError}=await supabase.from('enquiries').select('*').order('created_at',{ascending:false});
+    const {data,error:loadError}=await crm.from('enquiries').select('*').order('created_at',{ascending:false});
     if(loadError)setError('Unable to load enquiries: '+loadError.message);
     else {setEnquiries(data||[]);setError('');}
     setLoading(false);
   },[]);
 
   React.useEffect(()=>{
-    if(!supabase){setError('Supabase is not configured.');setLoading(false);return;}
+    if(!crm){setError('Neon is not configured.');setLoading(false);return;}
     let active=true;
-    supabase.auth.getSession().then(({data})=>{if(active)verifyAndLoad(data.session);});
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>{if(active)verifyAndLoad(nextSession);});
+    crm.auth.getSession().then(({data})=>{if(active)verifyAndLoad(data.session);});
+    const {data:{subscription}}=crm.auth.onAuthStateChange((_event,nextSession)=>{if(active)verifyAndLoad(nextSession);});
     return ()=>{active=false;subscription.unsubscribe();};
   },[verifyAndLoad]);
 
   async function signIn(e){
     e.preventDefault();setBusy(true);setError('');
-    const {data,error:loginError}=await supabase.auth.signInWithPassword({email:email.trim(),password});
+    const {data,error:loginError}=await crm.auth.signInWithPassword({email:email.trim(),password});
     if(loginError){setError(loginError.message);setBusy(false);return;}
     await verifyAndLoad(data.session);setPassword('');setBusy(false);
   }
-  async function signOut(){await supabase.auth.signOut();setSession(null);setIsAdmin(false);setEnquiries([]);}
+  async function signOut(){await crm.auth.signOut();setSession(null);setIsAdmin(false);setEnquiries([]);}
   async function addManualEnquiry(e){
     e.preventDefault();
     if(!manualEntry.name.trim()||(!manualEntry.email.trim()&&!manualEntry.phone.trim())){setError('Enter the customer name and at least an email address or phone number.');return;}
     setManualEntryBusy(true);setError('');setNotice('');
     const payload={name:manualEntry.name.trim(),company:manualEntry.company.trim(),email:manualEntry.email.trim()||null,phone:manualEntry.phone.trim()||null,service:manualEntry.service.trim(),message:manualEntry.message.trim()||'Customer added manually.',source:'manual',status:'new'};
-    const {data,error:insertError}=await supabase.from('enquiries').insert(payload).select().single();
+    const {data,error:insertError}=await crm.from('enquiries').insert(payload).select().single();
     setManualEntryBusy(false);
     if(insertError){setError('Could not add customer/enquiry: '+insertError.message);return;}
     setEnquiries(old=>[data,...old]);setFilter('all');setSearch('');
@@ -151,15 +148,15 @@ function AdminPortal() {
     if(!customerEdit.name.trim()||(!customerEdit.email.trim()&&!customerEdit.phone.trim())){setError('Enter the customer name and at least a phone number or email address.');return;}
     setCustomerEditBusy(true);setError('');setNotice('');
     const payload={name:customerEdit.name.trim(),company:customerEdit.company.trim()||null,email:customerEdit.email.trim()||null,phone:customerEdit.phone.trim()||null,service:customerEdit.service.trim()||null,message:customerEdit.message.trim()||'Customer details updated manually.'};
-    const {error:updateError}=await supabase.from('enquiries').update(payload).eq('id',selectedEnquiry.id);
+    const {error:updateError}=await crm.from('enquiries').update(payload).eq('id',selectedEnquiry.id);
     setCustomerEditBusy(false);
     if(updateError){setError('Could not update customer details: '+updateError.message);return;}
     setEnquiries(old=>old.map(row=>row.id===selectedEnquiry.id?{...row,...payload}:row));
     setCustomerEditOpen(false);setNotice('Customer details updated successfully.');
   }
-  async function refresh(){setNotice('');const {data,error:loadError}=await supabase.from('enquiries').select('*').order('created_at',{ascending:false});if(loadError)setError(loadError.message);else{setEnquiries(data||[]);setError('');setNotice('Enquiries refreshed.');}}
+  async function refresh(){setNotice('');const {data,error:loadError}=await crm.from('enquiries').select('*').order('created_at',{ascending:false});if(loadError)setError(loadError.message);else{setEnquiries(data||[]);setError('');setNotice('Enquiries refreshed.');}}
   async function updateStatus(id,status){
-    const {error:updateError}=await supabase.from('enquiries').update({status}).eq('id',id);
+    const {error:updateError}=await crm.from('enquiries').update({status}).eq('id',id);
     if(updateError){setError('Could not update status: '+updateError.message);return;}
     setEnquiries(old=>old.map(item=>item.id===id?{...item,status}:item));
     setNotice('Enquiry status updated.');
@@ -169,7 +166,7 @@ function AdminPortal() {
     const draft=detailsDraft[item.id]||{internal_notes:item.internal_notes||'',follow_up_at:item.follow_up_at||''};
     setSavingDetails(old=>({...old,[item.id]:true}));setError('');setNotice('');
     const payload={internal_notes:draft.internal_notes||null,follow_up_at:draft.follow_up_at||null};
-    const {error:saveError}=await supabase.from('enquiries').update(payload).eq('id',item.id);
+    const {error:saveError}=await crm.from('enquiries').update(payload).eq('id',item.id);
     setSavingDetails(old=>({...old,[item.id]:false}));
     if(saveError){setError('Could not save enquiry notes/follow-up: '+saveError.message);return;}
     setEnquiries(old=>old.map(row=>row.id===item.id?{...row,...payload}:row));
@@ -197,7 +194,7 @@ function AdminPortal() {
     if(!Number.isFinite(gst)||gst<0||gst>100){setError('Enter a valid GST percentage between 0 and 100.');return;}
     setSavingQuote(old=>({...old,[item.id]:true}));setError('');setNotice('');
     const payload={quote_number:draft.quote_number.trim()||null,quote_amount:amount,quote_valid_until:draft.quote_valid_until||null,quote_status:draft.quote_status,quote_items:getQuoteItems(item),quote_gst_rate:gst,quote_terms:quoteTerms[item.id]??item.quote_terms??null};
-    const {error:saveError}=await supabase.from('enquiries').update(payload).eq('id',item.id);
+    const {error:saveError}=await crm.from('enquiries').update(payload).eq('id',item.id);
     setSavingQuote(old=>({...old,[item.id]:false}));
     if(saveError){setError('Could not save quotation details: '+saveError.message);return;}
     setEnquiries(old=>old.map(row=>row.id===item.id?{...row,...payload}:row));
@@ -213,14 +210,14 @@ function AdminPortal() {
     if(poFile){
       const safeName=poFile.name.replace(/[^a-zA-Z0-9._-]/g,'_');
       documentPath=selectedEnquiry.id+'/'+Date.now()+'-'+safeName;
-      const {error:uploadError}=await supabase.storage.from('customer-pos').upload(documentPath,poFile,{upsert:false});
+      const {error:uploadError}=await crm.storage.from('customer-pos').upload(documentPath,poFile,{upsert:false});
       if(uploadError){setPoBusy(false);setError('PO upload failed: '+uploadError.message);return;}
     }
-    const {data:po,error:poError}=await supabase.from('customer_purchase_orders').insert({enquiry_id:selectedEnquiry.id,quote_number:selectedEnquiry.quote_number||null,customer_po_number:poNumber.trim(),po_date:poDate||null,document_path:documentPath,notes:poNotes||null,created_by:session.user.id}).select().single();
+    const {data:po,error:poError}=await crm.from('customer_purchase_orders').insert({enquiry_id:selectedEnquiry.id,quote_number:selectedEnquiry.quote_number||null,customer_po_number:poNumber.trim(),po_date:poDate||null,document_path:documentPath,notes:poNotes||null,created_by:session.user.id}).select().single();
     if(poError){setPoBusy(false);setError('Could not save customer PO: '+poError.message);return;}
     const subtotal=Number(selectedEnquiry.quote_amount)||0,gstRate=Number(selectedEnquiry.quote_gst_rate)||0,gstAmount=subtotal*gstRate/100;
     const soNumber='QYN-SO-'+new Date().getFullYear()+'-'+Date.now().toString().slice(-7);
-    const {data:so,error:soError}=await supabase.from('sales_orders').insert({enquiry_id:selectedEnquiry.id,customer_po_id:po.id,sales_order_number:soNumber,order_date:new Date().toISOString().slice(0,10),status:'confirmed',items:selectedEnquiry.quote_items||[],subtotal,gst_rate:gstRate,gst_amount:gstAmount,total_amount:subtotal+gstAmount,created_by:session.user.id}).select().single();
+    const {data:so,error:soError}=await crm.from('sales_orders').insert({enquiry_id:selectedEnquiry.id,customer_po_id:po.id,sales_order_number:soNumber,order_date:new Date().toISOString().slice(0,10),status:'confirmed',items:selectedEnquiry.quote_items||[],subtotal,gst_rate:gstRate,gst_amount:gstAmount,total_amount:subtotal+gstAmount,created_by:session.user.id}).select().single();
     setPoBusy(false);
     if(soError){setError('Customer PO saved, but Sales Order creation failed: '+soError.message+' You can retry after checking the Sales Orders table.');setCustomerPOs(old=>[po,...old]);return;}
     setCustomerPOs(old=>[po,...old]);setSalesOrders(old=>[so,...old]);setPoNumber('');setPoFile(null);setPoNotes('');setNotice('Customer PO recorded and Qynexa Sales Order '+soNumber+' created.');
@@ -268,7 +265,7 @@ function AdminPortal() {
     setInvoiceBusy(true);setError('');setNotice('');
     try{
       const payload={enquiry_id:selectedEnquiry.id,sales_order_id:so.id,invoice_number:number,invoice_date:new Date().toISOString().slice(0,10),buyer_name:buyerName,buyer_company:draft.buyer_company??selectedEnquiry.company??null,buyer_address:draft.buyer_address||null,buyer_gstin:draft.buyer_gstin||null,buyer_state:draft.buyer_state,buyer_state_code:stateCode,consignee_name:draft.consignee_name||buyerName,consignee_address:draft.consignee_address||draft.buyer_address||null,consignee_gstin:draft.consignee_gstin||draft.buyer_gstin||null,consignee_state:draft.consignee_state||draft.buyer_state||'Karnataka',consignee_state_code:draft.consignee_state_code||stateCode,place_of_supply:draft.buyer_state,payment_terms:draft.payment_terms||'As agreed',eway_bill_number:draft.eway_bill_number||null,delivery_note:draft.delivery_note||null,dispatch_details:draft.dispatch_details||null,items:totals.items,taxable_value:totals.taxable,gst_type:totals.gst_type,cgst_amount:totals.cgst,sgst_amount:totals.sgst,igst_amount:totals.igst,total_amount:totals.total,amount_paid:0,balance_amount:totals.total,status:'unpaid',declaration:'We declare that this invoice shows the actual price of the goods/services described and that all particulars are true and correct.',created_by:session.user.id};
-      const {data,error:insertError}=await supabase.from('invoices').insert(payload).select().single();
+      const {data,error:insertError}=await crm.from('invoices').insert(payload).select().single();
       if(insertError){failInvoice('Could not create invoice: '+insertError.message);return;}
       setInvoices(old=>[data,...old]);setNotice('GST tax invoice '+number+' created successfully.');printTaxInvoice(data);
     }catch(err){failInvoice('Invoice generation failed: '+(err?.message||String(err)));}
@@ -282,7 +279,7 @@ function AdminPortal() {
     const draft=invoiceEditDraft[inv.id]||{};
     setInvoiceSaveBusy(true);setError('');setNotice('');
     const patch={eway_bill_number:draft.eway_bill_number?.trim()||null,delivery_note:draft.delivery_note?.trim()||null,dispatch_details:draft.dispatch_details?.trim()||null,updated_at:new Date().toISOString()};
-    const {data,error:updateError}=await supabase.from('invoices').update(patch).eq('id',inv.id).select().single();
+    const {data,error:updateError}=await crm.from('invoices').update(patch).eq('id',inv.id).select().single();
     setInvoiceSaveBusy(false);
     if(updateError){setError('Could not update invoice dispatch details: '+updateError.message);return;}
     setInvoices(old=>old.map(item=>item.id===data.id?data:item));
@@ -298,14 +295,14 @@ function AdminPortal() {
     const win=window.open('','_blank');if(!win){setError('Please allow pop-ups to print the tax invoice.');return;}win.document.write(html);win.document.close();
   }
   async function openPODocument(path){
-    const {data,error:linkError}=await supabase.storage.from('customer-pos').createSignedUrl(path,300);
+    const {data,error:linkError}=await crm.storage.from('customer-pos').createSignedUrl(path,300);
     if(linkError){setError('Could not open PO document: '+linkError.message);return;}
     window.open(data.signedUrl,'_blank','noopener,noreferrer');
   }
 
   const visible=enquiries.filter(item=>(filter==='all'||(item.status||'new')===filter)&&[item.name,item.company,item.email,item.phone,item.service,item.message].some(v=>(v||'').toLowerCase().includes(search.toLowerCase())));
   if(loading)return <section className="section"><div className="container admin-shell"><p>Checking administrator session…</p></div></section>;
-  if(!session||!isAdmin)return <section className="section admin-section"><div className="container admin-shell admin-login"><span className="eyebrow">Qynexa Technologies</span><h1>Administrator login</h1><p>Sign in with your authorised administrator account to manage customer enquiries.</p><form className="contact-form" onSubmit={signIn}><label>Email address<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="btn" disabled={busy||!supabase} type="submit"><LogIn size={17}/>{busy?'Signing in…':'Sign in'}</button>{error&&<div className="form-status" role="alert">{error}</div>}</form><small className="privacy-note">Access is restricted to accounts registered in the administrator allowlist.</small></div></section>;
+  if(!session||!isAdmin)return <section className="section admin-section"><div className="container admin-shell admin-login"><span className="eyebrow">Qynexa Technologies</span><h1>Administrator login</h1><p>Sign in with your authorised administrator account to manage customer enquiries.</p><form className="contact-form" onSubmit={signIn}><label>Email address<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="btn" disabled={busy||!crm} type="submit"><LogIn size={17}/>{busy?'Signing in…':'Sign in'}</button>{error&&<div className="form-status" role="alert">{error}</div>}</form><small className="privacy-note">Access is restricted to accounts registered in the administrator allowlist.</small></div></section>;
   return <section className="section admin-section"><div className="container admin-shell"><div className="admin-heading"><div><span className="eyebrow">Qynexa Technologies</span><h1>Enquiry dashboard</h1><p>Signed in as {session.user.email}</p></div><button className="btn btn-outline" onClick={signOut}><LogOut size={16}/> Sign out</button></div>{(error||notice)&&<div className="form-status" role={error?"alert":"status"}>{error||notice}</div>}<div className="admin-toolbar"><div className="admin-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search enquiries…"/></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="quoted">Quoted</option><option value="closed">Closed</option></select><button className="btn btn-outline" onClick={refresh}><RefreshCw size={16}/> Refresh</button><button className="btn" type="button" onClick={()=>setManualEntryOpen(v=>!v)}>{manualEntryOpen?"Cancel":"+ Add customer / manual enquiry"}</button></div>{manualEntryOpen&&<form className="contact-form manual-entry-form" onSubmit={addManualEnquiry}><h3>Add customer / manual enquiry</h3><p>Enter the customer's details to create a new record in the enquiry dashboard.</p><div className="form-grid"><label>Customer name *<input required value={manualEntry.name} onChange={e=>setManualEntry(old=>({...old,name:e.target.value}))} placeholder="Full name"/></label><label>Company name<input value={manualEntry.company} onChange={e=>setManualEntry(old=>({...old,company:e.target.value}))} placeholder="Company / organisation"/></label><label>Email address<input type="email" value={manualEntry.email} onChange={e=>setManualEntry(old=>({...old,email:e.target.value}))} placeholder="Email address"/></label><label>Phone number<input value={manualEntry.phone} onChange={e=>setManualEntry(old=>({...old,phone:e.target.value}))} placeholder="Phone / WhatsApp number"/></label><label className="full-field">Service required<input value={manualEntry.service} onChange={e=>setManualEntry(old=>({...old,service:e.target.value}))} placeholder="IT support, Microsoft 365, hardware, etc."/></label><label className="full-field">Requirement / enquiry notes<textarea rows="3" value={manualEntry.message} onChange={e=>setManualEntry(old=>({...old,message:e.target.value}))} placeholder="Add the customer's requirement or discussion notes"/></label></div><small className="privacy-note">Customer name and at least one contact method (email or phone) are required. The record will be marked as New and tagged as Manual.</small><button className="btn" type="submit" disabled={manualEntryBusy}>{manualEntryBusy?"Saving…":"Save customer / enquiry"}</button></form>}{error&&<div className="form-status" role="alert">{error}</div>}{notice&&<p className="admin-notice">{notice}</p>}<div className="admin-summary"><strong>{enquiries.length}</strong><span>Total enquiries</span><strong>{enquiries.filter(x=>(x.status||'new')==='new').length}</strong><span>New enquiries</span></div>{selectedEnquiry? <div className="customer-workspace">
     <div className="workspace-top"><button className="btn btn-outline" onClick={()=>setSelectedEnquiryId(null)}>← Back to enquiries</button><div><span className="eyebrow">Customer workspace</span><h2>{selectedEnquiry.name}</h2><p>{selectedEnquiry.company||'Individual customer'} · {selectedEnquiry.email||'No email provided'} {selectedEnquiry.phone?'· '+selectedEnquiry.phone:''}</p></div><span className="workspace-status">{selectedEnquiry.status||'new'}</span></div>
     <div className="workspace-card"><div className="workspace-section-title"><div><span className="eyebrow">Customer record</span><h3>Customer details</h3></div><button type="button" className="btn btn-outline" onClick={()=>customerEditOpen?setCustomerEditOpen(false):startCustomerEdit(selectedEnquiry)}>{customerEditOpen?'Cancel':'Edit customer details'}</button></div>{customerEditOpen&&<form className="contact-form" onSubmit={saveCustomerEdit}><div className="form-grid"><label>Customer name *<input required value={customerEdit.name} onChange={e=>setCustomerEdit(old=>({...old,name:e.target.value}))}/></label><label>Company name<input value={customerEdit.company} onChange={e=>setCustomerEdit(old=>({...old,company:e.target.value}))}/></label><label>Email address (optional)<input type="email" value={customerEdit.email} onChange={e=>setCustomerEdit(old=>({...old,email:e.target.value}))} placeholder="Optional"/></label><label>Phone number<input value={customerEdit.phone} onChange={e=>setCustomerEdit(old=>({...old,phone:e.target.value}))} placeholder="Phone / WhatsApp"/></label><label className="full-field">Service required<input value={customerEdit.service} onChange={e=>setCustomerEdit(old=>({...old,service:e.target.value}))}/></label><label className="full-field">Requirement / enquiry notes<textarea rows="3" value={customerEdit.message} onChange={e=>setCustomerEdit(old=>({...old,message:e.target.value}))}/></label></div><small className="privacy-note">Email is optional. Please provide at least one contact method: phone number or email address.</small><button className="btn" type="submit" disabled={customerEditBusy}>{customerEditBusy?'Saving…':'Save customer details'}</button></form>}</div>
