@@ -1,0 +1,29 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import crm from '../lib/neonClient.js';
+import { documentsJson } from '../lib/companyDocumentsApi.js';
+import './CompanyDocuments.css';
+
+const PERMISSIONS=[
+  ['can_view_documents','View documents'],['can_upload_documents','Upload'],['can_edit_documents','Edit and replace'],
+  ['can_delete_documents','Delete'],['can_archive_documents','Archive'],['can_view_confidential','View confidential'],
+  ['can_view_highly_confidential','View highly confidential'],['can_manage_permissions','Manage permissions']
+];
+const blank=()=>Object.fromEntries(PERMISSIONS.map(([key])=>[key,false]));
+
+export default function CompanyEmployees(){
+  const [session,setSession]=React.useState(null),[employees,setEmployees]=React.useState([]),[loading,setLoading]=React.useState(true),[error,setError]=React.useState(''),[notice,setNotice]=React.useState(''),[busy,setBusy]=React.useState(false),[drafts,setDrafts]=React.useState({});
+  const [form,setForm]=React.useState({email:'',full_name:'',job_title:'',department:'',status:'pending',...blank()});
+  const signed=!!session?.user?.id;
+  async function load(){setLoading(true);try{const result=await documentsJson('/employees');setEmployees(result.data||[]);setDrafts(Object.fromEntries((result.data||[]).map(row=>[row.id,Object.fromEntries(PERMISSIONS.map(([key])=>[key,!!row[key]]))])));setError('')}catch(e){setError(e.message)}finally{setLoading(false)}}
+  React.useEffect(()=>{crm.auth.getSession().then(({data})=>setSession(data?.session||null)).catch(()=>setLoading(false))},[]);
+  React.useEffect(()=>{if(signed)load()},[signed]);
+  function change(e){setForm(old=>({...old,[e.target.name]:e.target.type==='checkbox'?e.target.checked:e.target.value}))}
+  async function add(e){e.preventDefault();setBusy(true);setError('');setNotice('');try{const result=await documentsJson('/employees',{method:'POST',body:form});setNotice(result.data?.pending_auth_account?'Employee saved. They must create their Company Login account before access can be used.':'Employee and permissions saved.');setForm({email:'',full_name:'',job_title:'',department:'',status:'pending',...blank()});await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
+  async function savePermissions(row){setError('');setNotice('');try{await documentsJson('/employees/'+row.id+'/permissions',{method:'PUT',body:drafts[row.id]||blank()});setNotice('Permissions saved for '+row.full_name+'.');await load()}catch(e){setError(e.message)}}
+  if(!signed)return <section className="section cd-section"><div className="container cd-login"><Link to="/">← Qynexa Technologies</Link><h1>Company employees</h1><p>Sign in with your Company Login account. An administrator must grant access.</p><Link className="btn" to="/admin">Open Company Login</Link></div></section>;
+  return <section className="section cd-section"><div className="container cd-wrap"><header className="cd-head"><div><span className="eyebrow">Qynexa Technologies · Company workspace</span><h1>Employees & permissions</h1><p>Keep employee records here and grant Company Documents access after they create their Company Login account.</p></div><div className="cd-head-actions"><Link className="cd-button" to="/admin">Customer & Billing</Link><Link className="cd-button" to="/admin/documents">Company Documents</Link><button className="cd-button" onClick={()=>crm.auth.signOut().then(()=>setSession(null))}>Sign out</button></div></header>{error&&<p className="cd-error" role="alert">{error}</p>}{notice&&<p className="cd-success" role="status">{notice}</p>}
+    <div className="cd-panel"><h2>Add employee</h2><p className="cd-help">This records the employee and their initial permissions. It does not create or set a password. The employee must sign up with the same Company Login first.</p><form className="cd-form cd-grid" onSubmit={add}><label>Full name<input name="full_name" value={form.full_name} onChange={change} required maxLength="160"/></label><label>Company Login email<input name="email" type="email" value={form.email} onChange={change} required maxLength="320"/></label><label>Job title<input name="job_title" value={form.job_title} onChange={change} maxLength="160"/></label><label>Department<input name="department" value={form.department} onChange={change} maxLength="160"/></label><label>Status<select name="status" value={form.status} onChange={change}><option value="pending">Pending</option><option value="active">Active</option><option value="suspended">Suspended</option></select></label><div className="cd-checks cd-wide">{PERMISSIONS.map(([key,label])=><label key={key}><input type="checkbox" name={key} checked={form[key]} onChange={change}/>{label}</label>)}</div><button className="btn" disabled={busy}>{busy?'Saving…':'Add employee'}</button></form></div>
+    <div className="cd-panel"><h2>Employee access</h2>{loading?<p>Loading employees…</p>:employees.length===0?<p>No employees added yet.</p>:<div className="cd-employee-list">{employees.map(row=><article className="cd-employee" key={row.id}><div className="cd-employee-summary"><div><h3>{row.full_name}</h3><p>{row.email} · {row.job_title||'No job title'} · {row.department||'No department'}</p></div><span className={'cd-badge '+(row.linked_user_id?'cd-badge-live':'')}>{row.linked_user_id?'Company Login linked':'Pending sign-up'}</span></div><div className="cd-checks">{PERMISSIONS.map(([key,label])=><label key={key}><input type="checkbox" checked={!!drafts[row.id]?.[key]} onChange={e=>setDrafts(old=>({...old,[row.id]:{...(old[row.id]||blank()),[key]:e.target.checked}}))}/>{label}</label>)}</div><div className="cd-employee-footer"><span>Status: {row.status}</span><button className="cd-button" onClick={()=>savePermissions(row)}>Save permissions</button></div></article>)}</div>}</div>
+  </div></section>;
+}
